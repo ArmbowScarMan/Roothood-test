@@ -14904,7 +14904,7 @@ function gpListModal() {
   const wishBtn = missing ? `<button class="btn line" style="margin-top:8px;width:100%" onclick="gpAddMissingWish()">${ic('ph-heart', 'currentColor', 18)} Lägg ${missing} saknade i önskelistan</button>` : '';
   return `<h2>Lista</h2>${mbox}${L.length ? `<h3 style="margin:0 0 6px;font-size:15px">Växter</h3>` : ''}${L.length ? `<p class="mut" style="margin-top:0">${tot} växter, ${L.length} sorter</p><div class="gplist">${rows}</div>` : '<p class="mut">Inga växter på ritningen än.</p>'}${wishBtn}${L.length || MT.length ? `<button class="btn" style="margin-top:10px;width:100%" onclick="gpCopy()">${ic('ph-copy', 'currentColor', 18)} Kopiera listan</button>` : ''}
   <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;cursor:pointer"><input type="checkbox" ${GP().expGrid !== false ? 'checked' : ''} onchange="GP().expGrid=this.checked"> Visa skalenligt rutnät på ritningen</label>
-  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn line" style="flex:1" onclick="gpExport('png')">Spara som bild</button><button class="btn line" style="flex:1" onclick="gpExport('svg')">Spara som SVG</button></div>`;
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="btn line" style="flex:1" onclick="gpExport('png')">Spara bild</button><button class="btn line" style="flex:1" onclick="gpExport('png',true)">Dela bild</button><button class="btn line" style="flex:1" onclick="gpExport('svg')">SVG</button></div>`;
 }
 async function gpCopy() { try { await navigator.clipboard.writeText(gpListText()); toast('Listan är kopierad'); } catch (e) { toast('Kunde inte kopiera'); } }
 function gpExportSvg() {
@@ -14945,8 +14945,8 @@ function gpBrandCanvas(src, w, h) {
   ctx.fillText('Roothood', w - pad, h + bar / 2);
   return cv;
 }
-async function gpExport(kind) {
-  if (kind === 'png' && GP().side && GP3.R && $('#gp3d')) { GP3.R.render(GP3.sc, GP3.cam); const cv3 = gpBrandCanvas(GP3.R.domElement, GP3.R.domElement.width, GP3.R.domElement.height), blob3 = await new Promise(ok => cv3.toBlob(ok, 'image/png')); if (blob3) { const nm = 'roothood-' + String(GP().name || 'ritning').toLowerCase().replace(/[^a-z0-9åäö]+/g, '-') + '-3d.png', file = new File([blob3], nm, { type: 'image/png' }); try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: GP().name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(blob3); a.download = nm; document.body.appendChild(a); a.click(); a.remove(); toast('Bilden är sparad'); return; } }
+async function gpExport(kind, doShare) {
+  if (kind === 'png' && GP().side && GP3.R && $('#gp3d')) { GP3.R.render(GP3.sc, GP3.cam); const cv3 = gpBrandCanvas(GP3.R.domElement, GP3.R.domElement.width, GP3.R.domElement.height), blob3 = await new Promise(ok => cv3.toBlob(ok, 'image/png')); if (blob3) { const nm = 'roothood-' + String(GP().name || 'ritning').toLowerCase().replace(/[^a-z0-9åäö]+/g, '-') + '-3d.png', file = new File([blob3], nm, { type: 'image/png' }); try { if (doShare && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: GP().name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } const a = document.createElement('a'); a.href = URL.createObjectURL(blob3); a.download = nm; document.body.appendChild(a); a.click(); a.remove(); toast('Bilden är sparad'); return; } }
   const svg = gpExportSvg(), base = 'roothood-' + String(GP().name || 'ritning').toLowerCase().replace(/[^a-z0-9åäö]+/g, '-');
   let blob, name;
   if (kind === 'svg') { blob = new Blob([svg], { type: 'image/svg+xml' }); name = base + '.svg'; }
@@ -14955,7 +14955,7 @@ async function gpExport(kind) {
     const k = Math.min(1, 3000 / Math.max(im.width || 1, im.height || 1)), cv = gpBrandCanvas(im, Math.max(1, Math.round((im.width || 800) * k)), Math.max(1, Math.round((im.height || 600) * k))); URL.revokeObjectURL(url);
     blob = await new Promise(ok => cv.toBlob(ok, 'image/png')); name = base + '.png'; if (!blob) return toast('Kunde inte göra bilden'); }
   const file = new File([blob], name, { type: blob.type });
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: GP().name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { if (doShare && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: GP().name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Ritningen är sparad');
 }
 // ---------- Bakgrundsbild ----------
