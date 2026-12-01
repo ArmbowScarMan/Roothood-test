@@ -14903,17 +14903,18 @@ function gpListModal() {
   }).join('');
   const wishBtn = missing ? `<button class="btn line" style="margin-top:8px;width:100%" onclick="gpAddMissingWish()">${ic('ph-heart', 'currentColor', 18)} Lägg ${missing} saknade i önskelistan</button>` : '';
   return `<h2>Lista</h2>${mbox}${L.length ? `<h3 style="margin:0 0 6px;font-size:15px">Växter</h3>` : ''}${L.length ? `<p class="mut" style="margin-top:0">${tot} växter, ${L.length} sorter</p><div class="gplist">${rows}</div>` : '<p class="mut">Inga växter på ritningen än.</p>'}${wishBtn}${L.length || MT.length ? `<button class="btn" style="margin-top:10px;width:100%" onclick="gpCopy()">${ic('ph-copy', 'currentColor', 18)} Kopiera listan</button>` : ''}
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;cursor:pointer"><input type="checkbox" ${GP().expGrid !== false ? 'checked' : ''} onchange="GP().expGrid=this.checked"> Visa skalenligt rutnät på ritningen</label>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="btn line" style="flex:1" onclick="gpExport('png')">Spara som bild</button><button class="btn line" style="flex:1" onclick="gpExport('svg')">Spara som SVG</button></div>`;
 }
 async function gpCopy() { try { await navigator.clipboard.writeText(gpListText()); toast('Listan är kopierad'); } catch (e) { toast('Kunde inte kopiera'); } }
 function gpExportSvg() {
   const G = GP(), D = G.data, M = D.meta, m = gpMonth(), pad = 0.3;
   if (G.side) { const S2 = gpSideSvg(true); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${S2.W + 2 * pad} ${S2.H + 2 * pad + 0.4}" width="${Math.round((S2.W + 2 * pad) * 150)}" height="${Math.round((S2.H + 2 * pad + 0.4) * 150)}">${gpDefs()}<rect x="${-pad}" y="${-pad}" width="${S2.W + 2 * pad}" height="${S2.H + 2 * pad + 0.4}" fill="#F7F5EE"/>${S2.inner}<text x="0" y="${S2.H + 0.35}" font-size="0.18" font-family="sans-serif" fill="#3d4636">${esc(G.name)} · höjdvy · ${GP_MON[m]}</text></svg>`; }
-  const gs = gpGrid(); let grid = ''; for (let i = 0; i <= M.w / gs + 1e-6; i++) grid += `M${i * gs} 0V${M.h}`; for (let j = 0; j <= M.h / gs + 1e-6; j++) grid += `M0 ${j * gs}H${M.w}`;
+  const showGrid = G.expGrid !== false, gs = gpGrid(), gsTxt = String(gs).replace('.', ','); let grid = ''; for (let i = 0; i <= M.w / gs + 1e-6; i++) grid += `M${i * gs} 0V${M.h}`; for (let j = 0; j <= M.h / gs + 1e-6; j++) grid += `M0 ${j * gs}H${M.w}`;
   const ys = gpVis(D.ytor).map(s => { const st = GP_SURF[s.typ] || GP_SURF.gras; return `<g transform="translate(${s.x} ${s.y}) rotate(${s.rot || 0})">${gpShape(s, `fill="${st[1]}" stroke="${st[2]}" stroke-width="0.02"`)}${gpShape(s, `fill="url(#gp-p-${s.typ})"`)}</g>`; }).join('');
   const os = gpVis(D.objekt).map(o => `<g transform="translate(${o.x} ${o.y}) rotate(${o.rot || 0})">${o.typ === 'vaxt' ? gpPlantSvg(o, m, true) : gpObjSvg(o)}</g>`).join('').replace(/vector-effect="non-scaling-stroke"/g, '').replace(/stroke-width="1\.5"/g, 'stroke-width="0.015"').replace(/stroke-width="\.6"/g, 'stroke-width="0.006"');
   const sc = 150, W = M.w + 2 * pad, H = M.h + 2 * pad + 0.4;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${W} ${H}" width="${Math.round(W * sc)}" height="${Math.round(H * sc)}">${gpDefs()}<rect x="${-pad}" y="${-pad}" width="${W}" height="${H}" fill="#F7F5EE"/><rect width="${M.w}" height="${M.h}" fill="#FFFFFF"/><path d="${grid}" stroke="#E2E5DA" stroke-width="0.01" fill="none"/><clipPath id="gpclipx"><rect width="${M.w}" height="${M.h}"/></clipPath><g clip-path="url(#gpclipx)">${ys}</g>${gpWallsSvg(true)}<g clip-path="url(#gpclipx)">${os}</g>${gpLabelsSvg(true)}<text x="0" y="${M.h + 0.35}" font-size="0.18" font-family="sans-serif" fill="#3d4636">${esc(G.name)} · ${String(M.w).replace('.', ',')} × ${String(M.h).replace('.', ',')} m · en ruta = 0,5 m · ${GP_MON[m]}</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${W} ${H}" width="${Math.round(W * sc)}" height="${Math.round(H * sc)}">${gpDefs()}<rect x="${-pad}" y="${-pad}" width="${W}" height="${H}" fill="#F7F5EE"/><rect width="${M.w}" height="${M.h}" fill="#FFFFFF"/>${showGrid ? `<path d="${grid}" stroke="#E2E5DA" stroke-width="0.01" fill="none"/>` : ''}<clipPath id="gpclipx"><rect width="${M.w}" height="${M.h}"/></clipPath><g clip-path="url(#gpclipx)">${ys}</g>${gpWallsSvg(true)}<g clip-path="url(#gpclipx)">${os}</g>${gpLabelsSvg(true)}<text x="0" y="${M.h + 0.35}" font-size="0.18" font-family="sans-serif" fill="#3d4636">${esc(G.name)} · ${String(M.w).replace('.', ',')} × ${String(M.h).replace('.', ',')} m${showGrid ? ' · Skala: 1 ruta = ' + gsTxt + ' m' : ''} · ${GP_MON[m]}</text></svg>`;
 }
 function gpBrandCanvas(src, w, h) {
   const G = GP(), M = G.data.meta || {};
@@ -14934,8 +14935,11 @@ function gpBrandCanvas(src, w, h) {
   ctx.font = '600 ' + fs + 'px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#EBF3E8';
   ctx.textBaseline = 'middle';
+  const showGrid = G.expGrid !== false;
+  const gsTxt = String(gpGrid()).replace('.', ',');
   const dim = M.w && M.h ? ' · ' + String(M.w).replace('.', ',') + ' × ' + String(M.h).replace('.', ',') + ' m' : '';
-  ctx.fillText((G.name || 'Min ritning') + dim, pad, h + bar / 2);
+  const scaleTxt = G.side ? ' · 3D-vy' : (showGrid ? ' · Skala: 1 ruta = ' + gsTxt + ' m' : '');
+  ctx.fillText((G.name || 'Min ritning') + dim + scaleTxt, pad, h + bar / 2);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#89C978';
   ctx.fillText('Roothood', w - pad, h + bar / 2);
